@@ -227,4 +227,64 @@
         }
       }
 
-      words
+      wordsEl.innerHTML = "";
+      placements.forEach(({ word }) => {
+        const span = document.createElement("span");
+        span.className = "word";
+        span.dataset.w = word;
+        span.textContent = word;
+        wordsEl.appendChild(span);
+      });
+      countEl.textContent = `0/${placements.length}`;
+    }
+
+    gridEl.addEventListener("pointerdown", (e) => {
+      const pos = cellAt(e.clientX, e.clientY);
+      if (!pos) return;
+      gridEl.setPointerCapture(e.pointerId);
+      dragStart = pos;
+      previewCoords = [pos];
+      paintSelection(previewCoords);
+    });
+
+    gridEl.addEventListener("pointermove", (e) => {
+      if (!dragStart) return;
+      const pos = cellAt(e.clientX, e.clientY);
+      if (!pos) return;
+      const line = lineBetween(dragStart[0], dragStart[1], pos[0], pos[1]);
+      if (line.length) {
+        previewCoords = line;
+        paintSelection(previewCoords);
+      }
+    });
+
+    gridEl.addEventListener("pointerup", (e) => {
+      if (!dragStart) return;
+      const endPos = cellAt(e.clientX, e.clientY) || previewCoords[previewCoords.length - 1] || dragStart;
+      const isSingleClick = endPos[0] === dragStart[0] && endPos[1] === dragStart[1];
+
+      if (isSingleClick) {
+        if (!lockedStart) {
+          lockedStart = dragStart;
+          paintSelection([lockedStart]);
+          statusEl.textContent = "Start letter selected—now click the end letter.";
+        } else {
+          const line = lineBetween(lockedStart[0], lockedStart[1], endPos[0], endPos[1]);
+          lockedStart = null;
+          checkWord(line);
+        }
+      } else {
+        lockedStart = null;
+        checkWord(previewCoords);
+      }
+
+      dragStart = null;
+      previewCoords = [];
+    });
+
+    newBtn.addEventListener("click", buildGame);
+    themeEl.addEventListener("change", buildGame);
+    buildGame();
+  </script>
+</body>
+</html>
